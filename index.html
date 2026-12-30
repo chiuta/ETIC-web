@@ -3718,7 +3718,6 @@ html{scroll-behavior:smooth}
 .dd-divimenu .dd-menu-items{transition:opacity .4s ease}
 .dd-divimenu:not(.dd-divimenu-open) .dd-menu-items{opacity:0;pointer-events:none;visibility:hidden}
 .dd-divimenu .dd-menu-button-content{cursor:pointer}
-.dd-menu-item.dd-active-url .dd-menu-item-content{box-shadow:0 0 0 3px rgba(255,255,255,.85)}
 
 /* --- galerii în mod slider --- */
 .et_pb_gallery_fullwidth .et_pb_gallery_items{position:relative;overflow:hidden}
@@ -3801,6 +3800,16 @@ table.fb3d-categories td{width:50%;vertical-align:top;padding:0;border:0}
 .etic-thumbs canvas{display:block;height:90px;width:auto}
 @media (max-width:767px){.etic-viewer-bar .titlu{order:-1;flex-basis:100%}.etic-btn{min-width:32px;padding:0 7px}}
 .etic-carte-coperta img{max-height:420px;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
+/* meniul de telefon (Divi Menu) */
+.et_pb_menu .et_mobile_menu{display:none}
+.et_pb_menu .mobile_nav.opened .et_mobile_menu{display:block}
+.et_pb_menu .mobile_menu_bar{cursor:pointer}
+.et_pb_menu{position:relative;z-index:1000}
+.et_pb_menu .mobile_nav{position:relative}
+.et_pb_menu .et_mobile_menu{z-index:99999}
+.et_pb_image_0_tb_header{text-align:center}
+.et_pb_image_0_tb_header .et_pb_image_wrap{display:inline-block;max-width:100%}
+.et_pb_image_0_tb_header img{display:block;margin:0 auto;max-width:100%;height:auto}
 </style>
 </head>
 <body class="wp-singular page-template-default page wp-theme-Divi et-tb-has-template et-tb-has-header et-tb-has-footer et_pb_button_helper_class et_cover_background et_pb_gutter et_pb_gutters3 et_pb_pagebuilder_layout et_no_sidebar et_divi_theme et-db">
@@ -7401,6 +7410,11 @@ table.fb3d-categories td{width:50%;vertical-align:top;padding:0;border:0}
       var a = mi.querySelector('a');
       mi.classList.toggle('dd-active-url', !!a && a.getAttribute('href') === '#' + slug);
     });
+    $$('.et_pb_menu li.menu-item').forEach(function (li) {
+      var a = li.querySelector('a'); var on = !!a && a.getAttribute('href') === '#' + slug;
+      li.classList.toggle('current-menu-item', on); li.classList.toggle('current_page_item', on);
+      if (a) { if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+    });
     if (!inited[slug]) { inited[slug] = true; initPage($('#pg-' + slug)); }
     bumpViews(slug);
     if (scroll !== false) window.scrollTo({ top: 0, behavior: 'auto' });
@@ -7424,6 +7438,23 @@ table.fb3d-categories td{width:50%;vertical-align:top;padding:0;border:0}
     // pe telefon meniul se strânge după alegerea unei pagini
     $$('.dd-menu-item a', nav).forEach(function (a) {
       a.addEventListener('click', function () { if (window.innerWidth < 981) { nav.classList.remove('dd-divimenu-open'); btn.setAttribute('aria-pressed', 'false'); } });
+    });
+  })();
+
+  /* ------------------------------------------------------------ MENIUL DE TELEFON (modulul Divi Menu) */
+  (function () {
+    $$('.et_pb_menu').forEach(function (m) {
+      var src = $('ul.et-menu', m); var nav = $('.mobile_nav', m); if (!src || !nav) return;
+      var ul = document.createElement('ul'); ul.className = 'et_mobile_menu';
+      ul.innerHTML = src.innerHTML; nav.appendChild(ul);
+      function setOpen(open) {
+        nav.classList.toggle('opened', open); nav.classList.toggle('closed', !open);
+        if (open) { ul.style.display = 'block'; ul.style.maxHeight = ul.scrollHeight + 'px'; }
+        else { ul.style.display = 'none'; }
+      }
+      $('.mobile_menu_bar', m).addEventListener('click', function (e) { e.preventDefault(); setOpen(!nav.classList.contains('opened')); });
+      $$('a', ul).forEach(function (a) { a.addEventListener('click', function () { setOpen(false); }); });
+      document.addEventListener('click', function (e) { if (!m.contains(e.target) && nav.classList.contains('opened')) setOpen(false); });
     });
   })();
 
