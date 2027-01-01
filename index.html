@@ -7492,11 +7492,8 @@ table.fb3d-categories td{width:50%;vertical-align:top;padding:0;border:0}
     $$('.et_pb_gallery', root).forEach(function (g) {
       var items = $$('.et_pb_gallery_item', g);
       if (!items.length) return;
-      var links = items.map(function (it) { var a = $('a', it); return a ? { href: a.getAttribute('href'), title: a.getAttribute('title') || '' } : null; }).filter(Boolean);
-      items.forEach(function (it, i) {
-        var a = $('a', it); if (!a) return;
-        a.addEventListener('click', function (e) { e.preventDefault(); openLightbox(links, i); });
-      });
+      // Deschiderea în lightbox este tratată global (initLightboxDelegation),
+      // ca să acopere la fel galeriile native, cele masonry (Divi Supreme) și imaginile individuale.
       if (!g.classList.contains('et_pb_slider')) return;
       var idx = 0, timer = null;
       var box = $('.et_pb_gallery_items', g);
@@ -7848,7 +7845,48 @@ table.fb3d-categories td{width:50%;vertical-align:top;padding:0;border:0}
     document.head.appendChild(s);
   }
 
+  /* ------------------------------------------------------------ LIGHTBOX (delegat global)
+     Un singur gestionar de click acoperă toate tipurile de imagini care trebuie să se
+     deschidă în lightbox, exact ca pe etic.tf:
+       • galerii native Divi  (.et_pb_gallery .et_pb_gallery_item > a)
+       • galerii masonry Divi Supreme  (.dsm-gallery a[data-mfp-src])
+       • imagini individuale cu lightbox  (a.et_pb_lightbox_image)
+     Funcționează și pentru paginile încărcate ulterior, fiind pe document. */
+  var IMG_RE = /\.(jpe?g|png|gif|webp|avif|bmp|svg)(\?.*)?$/i;
+  function lbSrc(a) { return a.getAttribute('data-mfp-src') || a.getAttribute('href') || ''; }
+  function lbIsImageAnchor(a) {
+    if (!a || a.tagName !== 'A') return false;
+    if (a.hasAttribute('data-mfp-src')) return true;
+    if (a.classList.contains('et_pb_lightbox_image')) return true;
+    if (!IMG_RE.test(lbSrc(a))) return false;
+    return !!(a.closest('.et_pb_gallery_item') || a.closest('.dsm-gallery'));
+  }
+  function lbItem(a) {
+    return { href: lbSrc(a), title: a.getAttribute('data-title') || a.getAttribute('title') || '' };
+  }
+  function initLightboxDelegation() {
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a') : null;
+      if (!lbIsImageAnchor(a)) return;
+      var src = lbSrc(a);
+      if (!src || src.charAt(0) === '#' || /^javascript:/i.test(src)) return;
+      e.preventDefault();
+      var gal = a.closest('.dsm-gallery') || a.closest('.et_pb_gallery_items') || a.closest('.et_pb_gallery');
+      var anchors;
+      if (gal) {
+        anchors = $$('a', gal).filter(function (x) { return IMG_RE.test(lbSrc(x)) && (x.hasAttribute('data-mfp-src') || x.closest('.et_pb_gallery_item') || x.closest('.grid-item')); });
+        // elimină dublurile (unele teme au două ancore pe element)
+        var seen = {}; anchors = anchors.filter(function (x) { var s = lbSrc(x); if (seen[s]) return false; seen[s] = 1; return true; });
+      } else {
+        anchors = [a];
+      }
+      var i = anchors.indexOf(a); if (i < 0) { anchors = [a]; i = 0; }
+      openLightbox(anchors.map(lbItem), i);
+    }, false);
+  }
+
   /* ------------------------------------------------------------ PORNIRE */
+  initLightboxDelegation();
   observeFades($('header.et-l--header')); observeFades($('footer.et-l--footer'));
   show(currentSlug(), false);
 })();
